@@ -206,5 +206,7 @@ Examples and tests
 * a voltage gap on a ``pec_insulator`` face next to a shortened rod and sleeve (two ranks);
 * the upper half of the current-mode coax, with a PMC symmetry plane at the lower face: the vacuum case (length extended by half a cell, from the upper insulator only) and the diode (two ranks).
 
+The physics example :ref:`examples-coaxial-space-charge-diode` runs the diode to steady state and compares it with the Langmuir-Blodgett law.
+
 .. bibliography::
     :keyprefix: vc-
