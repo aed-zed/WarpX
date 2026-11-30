@@ -82,8 +82,10 @@ namespace
 
     /* Abort outside the supported envelope. The observer is exact when rho and J
      * satisfy discrete continuity on the staircase: one level, explicit staggered
-     * Yee, charge-conserving deposition, no filter. Particle shapes above 1 also
-     * need rho deposited with the EB reduced shape that Esirkepov J uses. */
+     * Yee, charge-conserving deposition, no filter. Particle shapes above 1 need rho
+     * deposited with the EB reduced shape that Esirkepov J uses. Shapes 2 and 3 are
+     * verified with periodic z boundaries only: with z faces, and for shape 4, the
+     * reading drifts from the line integral of E_r and B grows. */
     void CheckSupported (WarpX& warpx)
     {
         WARPX_ALWAYS_ASSERT_WITH_MESSAGE(EB::enabled(),
@@ -108,10 +110,8 @@ namespace
             "window and the laboratory frame");
         WARPX_ALWAYS_ASSERT_WITH_MESSAGE(
             !WarpX::use_filter &&
-            WarpX::current_deposition_algo == CurrentDepositionAlgo::Esirkepov &&
-            WarpX::nox == 1,
-            "The voltage clamp requires Esirkepov deposition, particle_shape = 1 and "
-            "no current/charge filter");
+            WarpX::current_deposition_algo == CurrentDepositionAlgo::Esirkepov,
+            "The voltage clamp requires Esirkepov deposition and no current/charge filter");
         // Particles must gather from Efield_fp itself: with energy-conserving gathering
         // and no external E read from file, Efield_aux is an alias of Efield_fp on
         // level 0, so a correction made after a step is seen by the next push.
@@ -140,6 +140,10 @@ namespace
             symmetric(WarpX::field_boundary_hi[1], WarpX::particle_boundary_hi[1]),
             "The voltage clamp supports a PMC z face only as a symmetry plane, with "
             "reflecting particles");
+        WARPX_ALWAYS_ASSERT_WITH_MESSAGE(
+            WarpX::nox == 1 || (WarpX::nox <= 3 && warpx.Geom(lev).isPeriodic(1)),
+            "The voltage clamp supports particle_shape = 2 or 3 only with periodic z "
+            "boundaries, and not particle_shape = 4");
     }
 
     // --- z faces ---------------------------------------------------------------

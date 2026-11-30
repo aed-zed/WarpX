@@ -40,6 +40,15 @@ if(WarpX_EB)
         OFF  # dependency
     )
     add_warpx_test(
+        test_rz_voltage_clamp_diode_shape2_picmi  # name
+        RZ  # dims
+        1  # nprocs
+        "inputs_test_rz_voltage_clamp_picmi.py --case diode --particle-shape 2"  # inputs
+        OFF  # analysis
+        OFF  # checksum
+        OFF  # dependency
+    )
+    add_warpx_test(
         test_rz_voltage_clamp_diode_wall_ground_picmi  # name
         RZ  # dims
         2  # nprocs

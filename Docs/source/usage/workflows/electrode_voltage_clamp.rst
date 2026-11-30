@@ -58,13 +58,15 @@ The clamp has four parts:
   The voltages solve :math:`\sum_k C_{jk} U_k = Q_j - Q_{g,j}`, and the correction :math:`\boldsymbol{E} \mathrel{+}= \sum_k (U^*_k - U_k)\, \boldsymbol{E}_k` restores the targets exactly.
 
 These identities hold only if the deposited :math:`\rho` and :math:`\boldsymbol{J}` satisfy the discrete continuity equation next to the conductors.
-The clamp therefore requires Esirkepov current deposition, no current or charge filter, and (for now) linear particles: with higher shapes, the charge deposition must use the same reduced shape next to the EB as Esirkepov (`#7421 <https://github.com/BLAST-WarpX/warpx/pull/7421>`__).
+The clamp therefore requires Esirkepov current deposition and no current or charge filter.
+With particle shapes above 1, the charge deposition uses the same reduced shape next to the EB as Esirkepov (`#7421 <https://github.com/BLAST-WarpX/warpx/pull/7421>`__).
 
 Supported configurations
 ------------------------
 
 * RZ, azimuthal mode 0, one mesh level, explicit staggered Yee solver, laboratory frame.
-* Linear particles (``particle_shape = 1``) with Esirkepov deposition.
+* Esirkepov deposition with linear particles (``particle_shape = 1``), or with quadratic and cubic particles (``particle_shape = 2, 3``) when the z boundaries are periodic.
+  With PEC, ``pec_insulator`` or PMC z faces, and for ``particle_shape = 4``, the clamp's reading drifts from the line integral of :math:`E_r` and a magnetic field grows in the diode test; the cause is not resolved yet.
   No current/charge filter.
   Energy-conserving field gathering, and no particle E field read from file.
 * Radial boundary: the axis and a PEC outer wall, which is the grounded potential reference.
