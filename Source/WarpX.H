@@ -614,8 +614,20 @@ public:
                               amrex::MultiFab* Jy, amrex::MultiFab* Jz,
                               PatchType patch_type);
 
-    void ApplyEfieldBoundary (int lev, PatchType patch_type, amrex::Real cur_time);
-    void ApplyBfieldBoundary (int lev, PatchType patch_type, SubcyclingHalf subcycling_half, amrex::Real cur_time);
+    /**
+     * \brief Apply the field boundary conditions (PEC, PMC, pec_insulator, axis, and for B
+     * Silver-Mueller) to E or B.
+     *
+     * With guard_cells_only, only the guard cells beyond the domain boundaries are refilled
+     * from the stored field values, without changing the boundary values, the PML split
+     * fields or the Silver-Mueller boundary. FillBoundaryE/B call this after the exchange:
+     * the guard cells beyond a domain face next to a box edge are copied from transverse
+     * guard cells that only the exchange brings up to date.
+     */
+    void ApplyEfieldBoundary (int lev, PatchType patch_type, amrex::Real cur_time,
+                              bool guard_cells_only = false);
+    void ApplyBfieldBoundary (int lev, PatchType patch_type, SubcyclingHalf subcycling_half, amrex::Real cur_time,
+                              bool guard_cells_only = false);
 
 #if defined(WARPX_DIM_RZ) || defined(WARPX_DIM_RCYLINDER) || defined(WARPX_DIM_RSPHERE)
     // Applies the boundary conditions that are specific to the axis when in RZ.

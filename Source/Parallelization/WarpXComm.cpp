@@ -804,6 +804,15 @@ WarpX::FillBoundaryE (const int lev, const PatchType patch_type, const amrex::In
             amrex::FillBoundary_finish(vec_mf);
         }
     }
+
+    // The exchange does not fill the guard cells beyond a non-periodic domain face next to a
+    // box edge (they are valid in no box), and the boundary conditions filled them earlier
+    // from transverse guard cells that the exchange has just updated: refill them. (The
+    // electrostatic solvers compute E in the guard cells from phi and never apply these.)
+    bool const guard_cells_only = true;
+    if (electromagnetic_solver_id != ElectromagneticSolverAlgo::None) {
+        ApplyEfieldBoundary(lev, patch_type, gett_new(lev), guard_cells_only);
+    }
 }
 
 void
@@ -885,6 +894,16 @@ WarpX::FillBoundaryB (const int lev, const PatchType patch_type, const amrex::In
             amrex::FillBoundary_nowait(vec_mf, period);
             amrex::FillBoundary_finish(vec_mf);
         }
+    }
+
+    // The exchange does not fill the guard cells beyond a non-periodic domain face next to a
+    // box edge (they are valid in no box), and the boundary conditions filled them earlier
+    // from transverse guard cells that the exchange has just updated: refill them. (The
+    // electrostatic solvers compute E in the guard cells from phi and never apply these.)
+    bool const guard_cells_only = true;
+    if (electromagnetic_solver_id != ElectromagneticSolverAlgo::None) {
+        ApplyBfieldBoundary(lev, patch_type, SubcyclingHalf::SecondHalf, gett_new(lev),
+                            guard_cells_only);
     }
 }
 
