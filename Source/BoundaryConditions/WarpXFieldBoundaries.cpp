@@ -48,7 +48,8 @@ namespace
 
 }
 
-void WarpX::ApplyEfieldBoundary(const int lev, PatchType patch_type, amrex::Real time)
+void WarpX::ApplyEfieldBoundary(const int lev, PatchType patch_type, amrex::Real time,
+                                bool guard_cells_only)
 {
     using ablastr::fields::Direction;
 
@@ -59,7 +60,7 @@ void WarpX::ApplyEfieldBoundary(const int lev, PatchType patch_type, amrex::Real
                     field_boundary_lo, field_boundary_hi, FieldBoundaryType::PEC,
                     get_ng_fieldgather(), Geom(lev),
                     lev, patch_type, ref_ratio);
-            if (::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
+            if (!guard_cells_only && ::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
                 // apply pec on split E-fields in PML region
                 const bool split_pml_field = true;
                 PEC::ApplyPECtoEfield(
@@ -75,7 +76,7 @@ void WarpX::ApplyEfieldBoundary(const int lev, PatchType patch_type, amrex::Real
                     field_boundary_lo, field_boundary_hi, FieldBoundaryType::PEC,
                     get_ng_fieldgather(), Geom(lev),
                     lev, patch_type, ref_ratio);
-            if (::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
+            if (!guard_cells_only && ::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
                 // apply pec on split E-fields in PML region
                 const bool split_pml_field = true;
                 PEC::ApplyPECtoEfield(
@@ -95,7 +96,7 @@ void WarpX::ApplyEfieldBoundary(const int lev, PatchType patch_type, amrex::Real
                     field_boundary_lo, field_boundary_hi, FieldBoundaryType::PMC,
                     get_ng_fieldgather(), Geom(lev),
                     lev, patch_type, ref_ratio);
-            if (::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
+            if (!guard_cells_only && ::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
                 // apply pec on split E-fields in PML region
                 const bool split_pml_field = true;
                 PEC::ApplyPECtoBfield(
@@ -111,7 +112,7 @@ void WarpX::ApplyEfieldBoundary(const int lev, PatchType patch_type, amrex::Real
                     field_boundary_lo, field_boundary_hi, FieldBoundaryType::PMC,
                     get_ng_fieldgather(), Geom(lev),
                     lev, patch_type, ref_ratio);
-            if (::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
+            if (!guard_cells_only && ::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
                 // apply pec on split E-fields in PML region
                 const bool split_pml_field = true;
                 PEC::ApplyPECtoBfield(
@@ -130,8 +131,9 @@ void WarpX::ApplyEfieldBoundary(const int lev, PatchType patch_type, amrex::Real
                     m_fields.get_alldirs(FieldType::Efield_fp, lev),
                     field_boundary_lo, field_boundary_hi,
                     get_ng_fieldgather(), Geom(lev),
-                    lev, patch_type, ref_ratio, time);
-            if (::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
+                    lev, patch_type, ref_ratio, time,
+                    false, guard_cells_only);
+            if (!guard_cells_only && ::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
                 // apply on split E-fields in PML region
                 const bool split_pml_field = true;
                 pec_insulator_boundary->ApplyPEC_InsulatortoEfield(
@@ -146,8 +148,9 @@ void WarpX::ApplyEfieldBoundary(const int lev, PatchType patch_type, amrex::Real
                 m_fields.get_alldirs(FieldType::Efield_cp, lev),
                 field_boundary_lo, field_boundary_hi,
                 get_ng_fieldgather(), Geom(lev),
-                lev, patch_type, ref_ratio, time);
-            if (::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
+                lev, patch_type, ref_ratio, time,
+                false, guard_cells_only);
+            if (!guard_cells_only && ::isAnyBoundary<FieldBoundaryType::PML>(field_boundary_lo, field_boundary_hi)) {
                 // apply on split E-fields in PML region
                 const bool split_pml_field = true;
                 pec_insulator_boundary->ApplyPEC_InsulatortoEfield(
@@ -173,7 +176,8 @@ void WarpX::ApplyEfieldBoundary(const int lev, PatchType patch_type, amrex::Real
 #endif
 }
 
-void WarpX::ApplyBfieldBoundary (const int lev, PatchType patch_type, SubcyclingHalf subcycling_half, amrex::Real time)
+void WarpX::ApplyBfieldBoundary (const int lev, PatchType patch_type, SubcyclingHalf subcycling_half, amrex::Real time,
+                                 bool guard_cells_only)
 {
     using ablastr::fields::Direction;
 
@@ -215,20 +219,20 @@ void WarpX::ApplyBfieldBoundary (const int lev, PatchType patch_type, Subcycling
                 m_fields.get_alldirs(FieldType::Bfield_fp, lev),
                 field_boundary_lo, field_boundary_hi,
                 get_ng_fieldgather(), Geom(lev),
-                lev, patch_type, ref_ratio, time);
+                lev, patch_type, ref_ratio, time, guard_cells_only);
         } else {
             pec_insulator_boundary->ApplyPEC_InsulatortoBfield(
                 m_fields.get_alldirs(FieldType::Bfield_cp, lev),
                 field_boundary_lo, field_boundary_hi,
                 get_ng_fieldgather(), Geom(lev),
-                lev, patch_type, ref_ratio, time);
+                lev, patch_type, ref_ratio, time, guard_cells_only);
         }
     }
 
     // Silver-Mueller boundaries are only applied on the first half-push of B
     // This is because the formula used for Silver-Mueller assumes that
     // E and B are staggered in time, which is only true after the first half-push
-    if (lev == 0) {
+    if (lev == 0 && !guard_cells_only) {
         if (subcycling_half == SubcyclingHalf::FirstHalf) {
             if(::isAnyBoundary<FieldBoundaryType::Absorbing_Silver_Mueller>(field_boundary_lo, field_boundary_hi)){
                 auto Efield_fp = m_fields.get_mr_levels_alldirs(FieldType::Efield_fp, max_level);

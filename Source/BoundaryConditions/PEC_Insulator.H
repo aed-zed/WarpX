@@ -37,6 +37,8 @@ public:
      * \param[in]     time                current time of the simulation
      * \param[in]     split_pml_field     whether pml the multifab is the regular Efield or
      *                                    split pml field
+     * \param[in]     guard_cells_only    only refill the guard cells beyond the boundary from the
+     *                                    stored field values, e.g. after FillBoundary
      */
     void ApplyPEC_InsulatortoEfield (std::array<amrex::MultiFab*, 3> Efield,
                                      amrex::Array<FieldBoundaryType,AMREX_SPACEDIM> const & field_boundary_lo,
@@ -44,7 +46,8 @@ public:
                                      amrex::IntVect const & ng_fieldgather, amrex::Geometry const & geom,
                                      int lev, PatchType patch_type, amrex::Vector<amrex::IntVect> const & ref_ratios,
                                      amrex::Real time,
-                                     bool split_pml_field = false);
+                                     bool split_pml_field = false,
+                                     bool guard_cells_only = false);
     /**
      * \brief Apply either the PEC or insulator boundary condition on the boundary and in the
      *        guard cells.
@@ -62,13 +65,16 @@ public:
      * \param[in]     patch_type          coarse or fine
      * \param[in]     ref_ratios          vector containing the refinement ratios of the refinement levels
      * \param[in]     time                current time of the simulation
+     * \param[in]     guard_cells_only    only refill the guard cells beyond the boundary from the
+     *                                    stored field values, e.g. after FillBoundary
      */
     void ApplyPEC_InsulatortoBfield (std::array<amrex::MultiFab*, 3> Bfield,
                                      amrex::Array<FieldBoundaryType,AMREX_SPACEDIM> const & field_boundary_lo,
                                      amrex::Array<FieldBoundaryType,AMREX_SPACEDIM> const & field_boundary_hi,
                                      amrex::IntVect const & ng_fieldgather, amrex::Geometry const & geom,
                                      int lev, PatchType patch_type, amrex::Vector<amrex::IntVect> const & ref_ratios,
-                                     amrex::Real time);
+                                     amrex::Real time,
+                                     bool guard_cells_only = false);
     /**
      * \brief Zeros the parallel fields on the boundary
      *        When the E field is being set, the field is zeroed everywhere, in both insulator and conductor.
@@ -123,6 +129,9 @@ public:
      * \param[in]     split_pml_field     whether pml the multifab is the regular Efield or split pml field
      * \param[in]     E_like              whether the field is E like or B like
      * \param[in]     only_zero_parallel_field only zero the parallel field on the boundary
+     * \param[in]     guard_cells_only    only refill the guard cells beyond the boundary from the
+     *                                    stored field values; the boundary values and the
+     *                                    prescribed fields are not touched
      * \param[in]     set_Fx_lo           the flags for the x-field at the lower boundaries
      * \param[in]     set_Fy_lo           the flags for the y-field at the lower boundaries
      * \param[in]     set_Fz_lo           the flags for the z-field at the lower boundaries
@@ -149,6 +158,7 @@ public:
                                bool split_pml_field,
                                bool E_like,
                                bool only_zero_parallel_field,
+                               bool guard_cells_only,
                                amrex::Vector<int> const & set_Fx_lo,
                                amrex::Vector<int> const & set_Fy_lo,
                                amrex::Vector<int> const & set_Fz_lo,

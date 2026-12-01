@@ -142,6 +142,7 @@ namespace
                                   amrex::Real const field_value,
                                   bool const set_field,
                                   bool const only_zero_parallel_field,
+                                  bool const guard_cells_only,
                                   [[maybe_unused]] int const icomp,
                                   [[maybe_unused]] amrex::Real const rmin,
                                   [[maybe_unused]] amrex::Real const dr)
@@ -178,6 +179,8 @@ namespace
         amrex::IntVect ijk_boundary = ijk_vec;
 
         bool const guard_cell = (ig > 0);
+        // A refill after FillBoundary updates the guard cells only, from the stored values
+        if (guard_cells_only && !guard_cell) { return; }
         if (guard_cell) {
 
             // Mirror location inside the domain by "ig" number of cells
@@ -210,7 +213,8 @@ namespace
                     }
                 } else if (guard_cell) {
                     if (is_insulator_boundary) {
-                        amrex::Real const field_boundary = (set_field ? field_value : field(ijk_boundary, n));
+                        amrex::Real const field_boundary = ((set_field && !guard_cells_only) ? field_value
+                                                                                             : field(ijk_boundary, n));
                         field(ijk_vec, n) = 2._rt*field_boundary - field(ijk_mirror, n);
                     } else {
                         // For PEC, field_boundary = 0
@@ -241,7 +245,7 @@ namespace
                 if (on_cell_boundary && is_insulator_boundary && set_field) {
                     // B-parallel in the boundary cell is only modified if field is being set,
                     // otherwise it is mirrored.
-                    field(ijk_vec, n) = field_value;
+                    if (!guard_cells_only) { field(ijk_vec, n) = field_value; }
                 } else if (guard_cell) {
                     if (is_insulator_boundary && set_field) {
                         // Location of the next cells inward
@@ -520,13 +524,14 @@ PEC_Insulator::ApplyPEC_InsulatortoEfield (
     amrex::IntVect const & ng_fieldgather, amrex::Geometry const & geom,
     int lev, PatchType patch_type, amrex::Vector<amrex::IntVect> const & ref_ratios,
     amrex::Real time,
-    bool split_pml_field)
+    bool split_pml_field,
+    bool guard_cells_only)
 {
     bool const E_like = true;
     bool const only_zero_parallel_field = false;
     ApplyPEC_InsulatortoField(Efield, field_boundary_lo, field_boundary_hi, ng_fieldgather, geom,
                               lev, patch_type, ref_ratios, time, split_pml_field,
-                              E_like, only_zero_parallel_field,
+                              E_like, only_zero_parallel_field, guard_cells_only,
                               m_set_Ex_lo, m_set_Ey_lo, m_set_Ez_lo,
                               m_set_Ex_hi, m_set_Ey_hi, m_set_Ez_hi,
                               m_Ex_parsers_lo, m_Ey_parsers_lo, m_Ez_parsers_lo,
@@ -540,14 +545,15 @@ PEC_Insulator::ApplyPEC_InsulatortoBfield (
     amrex::Array<FieldBoundaryType,AMREX_SPACEDIM> const & field_boundary_hi,
     amrex::IntVect const & ng_fieldgather, amrex::Geometry const & geom,
     int lev, PatchType patch_type, amrex::Vector<amrex::IntVect> const & ref_ratios,
-    amrex::Real time)
+    amrex::Real time,
+    bool guard_cells_only)
 {
     bool const E_like = false;
     bool const split_pml_field = false;
     bool const only_zero_parallel_field = false;
     ApplyPEC_InsulatortoField(Bfield, field_boundary_lo, field_boundary_hi, ng_fieldgather, geom,
                               lev, patch_type, ref_ratios, time, split_pml_field,
-                              E_like, only_zero_parallel_field,
+                              E_like, only_zero_parallel_field, guard_cells_only,
                               m_set_Bx_lo, m_set_By_lo, m_set_Bz_lo,
                               m_set_Bx_hi, m_set_By_hi, m_set_Bz_hi,
                               m_Bx_parsers_lo, m_By_parsers_lo, m_Bz_parsers_lo,
@@ -563,6 +569,7 @@ PEC_Insulator::ZeroParallelFieldInConductor (
     int lev, PatchType patch_type, amrex::Vector<amrex::IntVect> const & ref_ratios)
 {
     bool const only_zero_parallel_field = true;
+    bool const guard_cells_only = false;
     bool const E_like = false;  // E_like will be unused
     bool const split_pml_field = false;
     amrex::Real const time = 0.;  // time will be unused
@@ -572,7 +579,7 @@ PEC_Insulator::ZeroParallelFieldInConductor (
     const amrex::Vector<amrex::ParserExecutor<3>> dummy_parsers(3, amrex::ParserExecutor<3>());
     ApplyPEC_InsulatortoField(field, field_boundary_lo, field_boundary_hi, ng_fieldgather, geom,
                               lev, patch_type, ref_ratios, time, split_pml_field,
-                              E_like, only_zero_parallel_field,
+                              E_like, only_zero_parallel_field, guard_cells_only,
                               m_set_E_lo, m_set_E_lo, m_set_E_lo,
                               m_set_E_hi, m_set_E_hi, m_set_E_hi,
                               dummy_parsers, dummy_parsers, dummy_parsers,
@@ -593,6 +600,7 @@ PEC_Insulator::ApplyPEC_InsulatortoField (
     bool split_pml_field,
     bool E_like,
     bool only_zero_parallel_field,
+    bool guard_cells_only,
     amrex::Vector<int> const & set_Fx_lo,
     amrex::Vector<int> const & set_Fy_lo,
     amrex::Vector<int> const & set_Fz_lo,
@@ -737,12 +745,12 @@ PEC_Insulator::ApplyPEC_InsulatortoField (
 
                         bool const is_insulator = (area_parser(tcoords.t1, tcoords.t2) > 0._rt);
                         // Conductor zeroing passes dummy field parsers; do not evaluate them.
-                        amrex::Real const field_value = (set_Fx && !only_zero_parallel_field)
+                        amrex::Real const field_value = (set_Fx && !only_zero_parallel_field && !guard_cells_only)
                             ? Fx_parser(tcoords.t1, tcoords.t2, time) : 0._rt;
 
                         ::SetFieldOnPEC_Insulator(idim, iside, domain_lo, domain_hi, iv, n,
                                                   Fx, E_like, Fx_nodal, is_insulator, is_normal_to_boundary[0],
-                                                  field_value, set_Fx, only_zero_parallel_field, 0, rmin, dr);
+                                                  field_value, set_Fx, only_zero_parallel_field, guard_cells_only, 0, rmin, dr);
                     },
                     tey_guard, nComp_y,
                     [=] AMREX_GPU_DEVICE (int i, int j, int k, int n) {
@@ -753,12 +761,12 @@ PEC_Insulator::ApplyPEC_InsulatortoField (
                         ::XDimTransverse const tcoords = ::GetTransverseCoordinates(idim, coords);
 
                         bool const is_insulator = (area_parser(tcoords.t1, tcoords.t2) > 0._rt);
-                        amrex::Real const field_value = (set_Fy && !only_zero_parallel_field)
+                        amrex::Real const field_value = (set_Fy && !only_zero_parallel_field && !guard_cells_only)
                             ? Fy_parser(tcoords.t1, tcoords.t2, time) : 0._rt;
 
                         ::SetFieldOnPEC_Insulator(idim, iside, domain_lo, domain_hi, iv, n,
                                                   Fy, E_like, Fy_nodal, is_insulator, is_normal_to_boundary[1],
-                                                  field_value, set_Fy, only_zero_parallel_field, 1, rmin, dr);
+                                                  field_value, set_Fy, only_zero_parallel_field, guard_cells_only, 1, rmin, dr);
                     },
                     tez_guard, nComp_z,
                     [=] AMREX_GPU_DEVICE (int i, int j, int k, int n) {
@@ -769,12 +777,12 @@ PEC_Insulator::ApplyPEC_InsulatortoField (
                         ::XDimTransverse const tcoords = ::GetTransverseCoordinates(idim, coords);
 
                         bool const is_insulator = (area_parser(tcoords.t1, tcoords.t2) > 0._rt);
-                        amrex::Real const field_value = (set_Fz && !only_zero_parallel_field)
+                        amrex::Real const field_value = (set_Fz && !only_zero_parallel_field && !guard_cells_only)
                             ? Fz_parser(tcoords.t1, tcoords.t2, time) : 0._rt;
 
                         ::SetFieldOnPEC_Insulator(idim, iside, domain_lo, domain_hi, iv, n,
                                                   Fz, E_like, Fz_nodal, is_insulator, is_normal_to_boundary[2],
-                                                  field_value, set_Fz, only_zero_parallel_field, 2, rmin, dr);
+                                                  field_value, set_Fz, only_zero_parallel_field, guard_cells_only, 2, rmin, dr);
                     }
                 );
             }
@@ -880,7 +888,7 @@ PEC_Insulator::ZeroParallelScalarInConductor (
                         // Component and radius arguments are unused when only zeroing the scalar.
                         ::SetFieldOnPEC_Insulator(idim, iside, domain_lo, domain_hi, iv, n,
                                                   S, E_like, S_nodal, is_insulator, is_normal_to_boundary,
-                                                  field_value, set_S, only_zero_parallel_field,
+                                                  field_value, set_S, only_zero_parallel_field, /*guard_cells_only=*/false,
                                                   /*icomp=*/0, /*rmin=*/0._rt, /*dr=*/0._rt);
                     }
                 );
