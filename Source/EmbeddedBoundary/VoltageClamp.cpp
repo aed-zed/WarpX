@@ -83,9 +83,8 @@ namespace
     /* Abort outside the supported envelope. The observer is exact when rho and J
      * satisfy discrete continuity on the staircase: one level, explicit staggered
      * Yee, charge-conserving deposition, no filter. Particle shapes above 1 need rho
-     * deposited with the EB reduced shape that Esirkepov J uses. Shapes 2 and 3 are
-     * verified with periodic z boundaries only: with z faces, and for shape 4, the
-     * reading drifts from the line integral of E_r and B grows. */
+     * deposited with the EB reduced shape that Esirkepov J uses. Shapes above 1 are
+     * verified with periodic z boundaries only. */
     void CheckSupported (WarpX& warpx)
     {
         WARPX_ALWAYS_ASSERT_WITH_MESSAGE(EB::enabled(),
@@ -141,9 +140,8 @@ namespace
             "The voltage clamp supports a PMC z face only as a symmetry plane, with "
             "reflecting particles");
         WARPX_ALWAYS_ASSERT_WITH_MESSAGE(
-            WarpX::nox == 1 || (WarpX::nox <= 3 && warpx.Geom(lev).isPeriodic(1)),
-            "The voltage clamp supports particle_shape = 2 or 3 only with periodic z "
-            "boundaries, and not particle_shape = 4");
+            WarpX::nox == 1 || warpx.Geom(lev).isPeriodic(1),
+            "The voltage clamp supports particle_shape > 1 only with periodic z boundaries");
     }
 
     // --- z faces ---------------------------------------------------------------

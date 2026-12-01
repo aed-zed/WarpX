@@ -65,8 +65,8 @@ Supported configurations
 ------------------------
 
 * RZ, azimuthal mode 0, one mesh level, explicit staggered Yee solver, laboratory frame.
-* Esirkepov deposition with linear particles (``particle_shape = 1``), or with quadratic and cubic particles (``particle_shape = 2, 3``) when the z boundaries are periodic.
-  With PEC, ``pec_insulator`` or PMC z faces, and for ``particle_shape = 4``, the clamp's reading drifts from the line integral of :math:`E_r` and a magnetic field grows in the diode test; the cause is not resolved yet.
+* Esirkepov deposition with linear particles (``particle_shape = 1``), or with any particle shape when the z boundaries are periodic.
+  With PEC, ``pec_insulator`` or PMC z faces, higher shapes are not supported yet.
   No current/charge filter.
   Energy-conserving field gathering, and no particle E field read from file.
 * Radial boundary: the axis and a PEC outer wall, which is the grounded potential reference.

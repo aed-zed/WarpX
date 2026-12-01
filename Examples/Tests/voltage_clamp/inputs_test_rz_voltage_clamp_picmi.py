@@ -23,7 +23,7 @@ of the ground: it is listed with potential 0 and gets no unit solve.
                 (E_r = K/r, ramped up), with rod and sleeve shortened away from both
                 faces. --case vacuum then checks the drive: the plateau mean of the line
                 integral must hold the target.
---particle-shape N: particle shape (default 1). Shapes 2 and 3 need the EB reduced
+--particle-shape N: particle shape (default 1). Shapes above 1 need the EB reduced
                 shape in the charge deposition; the clamp accepts them only with
                 periodic z.
 
@@ -64,7 +64,7 @@ parser.add_argument(
     "--z-faces", choices=["periodic", "current", "half", "voltage"], default="periodic"
 )
 parser.add_argument("--max-grid-size", type=int, default=1024)
-parser.add_argument("--particle-shape", type=int, choices=[1, 2, 3], default=1)
+parser.add_argument("--particle-shape", type=int, choices=[1, 2, 3, 4], default=1)
 args = parser.parse_args()
 if args.case == "exit" and args.z_faces == "periodic":
     args.z_faces = "current"  # the exit case needs z faces
